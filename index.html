@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asesmen Formatif - Fluida Statis</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; line-height: 1.6; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #2c3e50; }
+        .setup-section, .quiz-section, .result-section { display: none; }
+        .active { display: block; }
+        input[type="text"] { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; }
+        button { background-color: #3498db; color: white; border: none; padding: 12px 25px; border-radius: 6px; cursor: pointer; font-size: 16px; width: 100%; }
+        button:hover { background-color: #2980b9; }
+        .question-card { margin-bottom: 40px; padding: 20px; border-bottom: 2px solid #eee; }
+        .question-img { max-width: 100%; height: auto; display: block; margin: 15px auto; border-radius: 8px; border: 1px solid #ddd; }
+        .options-container { display: grid; gap: 10px; margin-top: 15px; }
+        .option-btn { background: #fff; border: 2px solid #3498db; color: #3498db; text-align: left; transition: 0.3s; }
+        .option-btn:hover:not([disabled]) { background: #ebf5fb; }
+        .option-btn:disabled { cursor: not-allowed; border-color: #ccc; color: #999; }
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 6px; display: none; font-weight: bold; }
+        .correct-bg { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .wrong-bg { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .analysis { background: #e8f4fd; padding: 20px; border-radius: 8px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Tes Formatif: Fluida Statis</h1>
+
+    <div id="setup" class="setup-section active">
+        <p>Masukkan nama lengkap Anda untuk memulai tes:</p>
+        <input type="text" id="studentName" placeholder="Nama Lengkap Siswa...">
+        <button onclick="startQuiz()">Mulai Tes</button>
+    </div>
+
+    <div id="quiz" class="quiz-section">
+        <div id="questions-container"></div>
+        <button id="finishBtn" onclick="showResults()" style="display:none; margin-top: 20px; background-color: #27ae60;">Lihat Hasil & Analisis</button>
+    </div>
+
+    <div id="result" class="result-section">
+        <h2>Hasil Tes <span id="displayUserName"></span></h2>
+        <div id="scoreDisplay" style="font-size: 24px; text-align: center; font-weight: bold;"></div>
+        <div id="personalAnalysis" class="analysis"></div>
+        <button onclick="location.reload()" style="margin-top: 20px; background-color: #95a5a6;">Ulangi Tes</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            id: 1, materi: "Tekanan Hidrostatis",
+            text: "Pada kedalaman minimum di mana intan dapat terbentuk jika suhu pada kedalaman tersebut adalah 1000°C... (Massa jenis batuan = 3,1 g/cm³, g = 9,8 m/s²)",
+            img: "soal1.png",
+            options: ["16,5 km", "50 km", "165 km", "500 km", "1650 km"],
+            correct: 2, // 165 km (Index 2)
+            feedback: "Betul! Dari grafik, pada 1000°C, tekanan ≈ 5 GPa. Menggunakan P=ρgh, h ≈ 1,65 × 10^5 m = 165 km."
+        },
+        {
+            id: 2, materi: "Tekanan Hidrostatis",
+            text: "Kolam renang berukuran 24m x 9m x 2,5m terisi penuh air. Berapa gaya tekan air pada sisi kolam yang pendek (lebar 9m)?",
+            options: ["2,76 × 10^5 N", "5,29 × 10^6 N", "1,38 × 10^5 N", "7,35 × 10^5 N", "2,45 × 10^4 N"],
+            correct: 0,
+            feedback: "Benar! Menggunakan rumus gaya fluida F = 1/2 ρ g h² L. Karena tekanan bertambah linier (bentuk segitiga)."
+        },
+        {
+            id: 3, materi: "Tekanan Hidrostatis",
+            text: "Kapal selam berada pada kedalaman 200 m (ρ air laut = 1,03 g/cm³). Apakah petugas dapat keluar tanpa perlengkapan khusus?",
+            options: ["Ya, karena terbiasa", "Ya, jika berenang cepat", "Tidak, karena tekanan terlalu besar", "Tidak, karena suhu rendah", "Ya, teknik pernapasan khusus"],
+            correct: 2,
+            feedback: "Benar! Tekanan pada kedalaman 200m mencapai ±21 atm, sangat berbahaya bagi tubuh manusia."
+        },
+        {
+            id: 4, materi: "Hukum Pascal",
+            text: "Diameter piston besar 53 cm dan diameter kecil 3,8 cm. Berapa gaya pada piston kecil untuk menyeimbangkan gaya 2 kN di piston besar?",
+            img: "soal4.png",
+            options: ["0,01 N", "10,28 N", "143 N", "389,05 N", "2000 N"],
+            correct: 1,
+            feedback: "Benar! Berdasarkan Hukum Pascal (F1/d1² = F2/d2²), maka F1 = 10,28 N."
+        },
+        {
+            id: 5, materi: "Hukum Pascal",
+            text: "Jika diameter piston besar 53 cm dan diameter kecil 3,8 cm, seberapa jauh piston besar bergerak jika piston kecil ditekan 0,85 m?",
+            img: "soal4.png",
+            options: ["0,0044 cm", "0,44 cm", "4,4 cm", "44 cm", "0,85 cm"],
+            correct: 1,
+            feedback: "Benar! Berdasarkan kekekalan volume (A1.Δx1 = A2.Δx2), piston besar bergerak lebih kecil karena luasnya jauh lebih besar."
+        },
+        {
+            id: 6, materi: "Hukum Archimedes",
+            text: "Perahu memindahkan air tawar seberat 1,06 kN. Saat berpindah ke air laut (ρ lebih besar), perubahan volume air yang dipindahkan adalah...",
+            options: ["Berkurang sekitar 9,1%", "Bertambah sekitar 9,1%", "Tidak berubah", "Berkurang sekitar 50%", "Bertambah sekitar 10%"],
+            correct: 0,
+            feedback: "Benar! Karena air laut lebih rapat, volume yang dipindahkan menjadi lebih kecil untuk menyeimbangkan berat yang sama."
+        },
+        {
+            id: 7, materi: "Hukum Archimedes",
+            text: "Jangkar besi (ρ=7870 kg/m³) terasa 200 N lebih ringan di air. Berapa berat sebenarnya di udara?",
+            options: ["W=200N, V=0.0204", "W=1574N, V=0.0204", "W=174.6N, V=0.00204", "W=1574N, V=0.00204", "W=200N, V=0.00204"],
+            correct: 3,
+            feedback: "Benar! Gaya apung (200N) digunakan untuk mencari Volume, lalu dikalikan massa jenis benda untuk mendapat berat asli."
+        },
+        {
+            id: 8, materi: "Hukum Archimedes",
+            text: "Kubus sisi 0,6m massa 450kg digantung tali dalam air. Berapakah tegangan tali tersebut?",
+            img: "soal8.png",
+            options: ["1170 N", "2160 N", "2340 N", "4500 N", "6660 N"],
+            correct: 2,
+            feedback: "Benar! Tegangan Tali T = W - Fa. (4500N - 2160N = 2340N)."
+        }
+    ];
+
+    let userAnswers = [];
+    let userName = "";
+
+    function startQuiz() {
+        userName = document.getElementById('studentName').value;
+        if (!userName) return alert("Masukkan nama terlebih dahulu!");
+        
+        document.getElementById('setup').classList.remove('active');
+        document.getElementById('quiz').classList.add('active');
+        renderQuestions();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById('questions-container');
+        questions.forEach((q, qIdx) => {
+            let html = `
+                <div class="question-card" id="q-card-${qIdx}">
+                    <h3>Soal ${qIdx + 1} (${q.materi})</h3>
+                    <p>${q.text}</p>
+                    ${q.img ? `<img src="${q.img}" class="question-img" alt="Gambar Soal">` : ''}
+                    <div class="options-container" id="opt-${qIdx}">
+                        ${q.options.map((opt, oIdx) => `
+                            <button class="option-btn" onclick="checkAnswer(${qIdx}, ${oIdx})">${opt}</button>
+                        `).join('')}
+                    </div>
+                    <div id="feedback-${qIdx}" class="feedback"></div>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function checkAnswer(qIdx, selectedIdx) {
+        // Kunci jawaban (tidak bisa pilih lagi)
+        const buttons = document.querySelectorAll(`#opt-${qIdx} button`);
+        buttons.forEach(btn => btn.disabled = true);
+
+        const q = questions[qIdx];
+        const feedbackDiv = document.getElementById(`feedback-${qIdx}`);
+        const isCorrect = selectedIdx === q.correct;
+
+        userAnswers[qIdx] = {
+            materi: q.materi,
+            correct: isCorrect
+        };
+
+        feedbackDiv.innerText = isCorrect ? "Benar! " + q.feedback : "Kurang Tepat. " + q.feedback;
+        feedbackDiv.className = `feedback ${isCorrect ? 'correct-bg' : 'wrong-bg'}`;
+        feedbackDiv.style.display = "block";
+
+        // Cek jika sudah selesai semua
+        if (Object.keys(userAnswers).length === questions.length) {
+            document.getElementById('finishBtn').style.display = "block";
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz').classList.remove('active');
+        document.getElementById('result').classList.add('active');
+        document.getElementById('displayUserName').innerText = userName;
+
+        let score = 0;
+        let analysisMap = {};
+
+        userAnswers.forEach(ans => {
+            if (ans.correct) score++;
+            if (!analysisMap[ans.materi]) analysisMap[ans.materi] = { correct: 0, total: 0 };
+            analysisMap[ans.materi].total++;
+            if (ans.correct) analysisMap[ans.materi].correct++;
+        });
+
+        document.getElementById('scoreDisplay').innerText = `Skor Anda: ${score} / ${questions.length}`;
+
+        let analysisHtml = "<h3>Analisis Personal:</h3><ul>";
+        for (let m in analysisMap) {
+            let data = analysisMap[m];
+            if (data.correct === data.total) {
+                analysisHtml += `<li>✅ <b>${m}</b>: Sangat Baik! Pertahankan pemahaman Anda.</li>`;
+            } else {
+                analysisHtml += `<li>⚠️ <b>${m}</b>: Perlu ditingkatkan. Anda menjawab benar ${data.correct} dari ${data.total} soal. Fokuslah mempelajari konsep dasarnya kembali.</li>`;
+            }
+        }
+        analysisHtml += "</ul>";
+        document.getElementById('personalAnalysis').innerHTML = analysisHtml;
+
+        // Kirim ke Spreadsheet (Opsional - Lihat Instruksi di Bawah)
+        sendToSpreadsheet(score);
+    }
+
+    function sendToSpreadsheet(score) {
+        console.log(`Mengirim data ${userName} dengan skor ${score} ke guru.`);
+        // Di sini Anda bisa menggunakan integrasi Google Forms atau Apps Script
+    }
+</script>
+
+</body>
+</html>
